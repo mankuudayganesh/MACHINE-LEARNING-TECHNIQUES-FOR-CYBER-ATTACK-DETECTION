@@ -1,0 +1,450 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}User Management - CyberShield Admin{% endblock %}
+{% block body_class %}admin-dashboard-page{% endblock %}
+{% block page_name %}admin-users{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Sidebar -->
+<nav id="sidebar" class="sidebar admin-sidebar">
+    <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+            <i class="bi bi-shield-slash-fill"></i>
+            <span>CyberShield Command</span>
+        </a>
+    </div>
+    <div class="sidebar-menu">
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a href="/admin/dashboard/" class="nav-link" data-nav="dashboard">
+                    <i class="bi bi-cpu-fill"></i><span>Command Center</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/admin/users/" class="nav-link active" data-nav="users">
+                    <i class="bi bi-people-fill"></i><span>User Management</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/admin/history/" class="nav-link" data-nav="history">
+                    <i class="bi bi-terminal-fill"></i><span>Security Logs</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/dashboard/" class="nav-link" data-nav="user-dashboard">
+                    <i class="bi bi-person-workspace"></i><span>User Portal</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+    <div class="sidebar-footer">
+        <a href="#" class="nav-link" onclick="logoutAdmin()">
+            <i class="bi bi-power"></i><span>Shutdown Console</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main-content">
+    <!-- Top Bar -->
+    <nav class="topbar">
+        <div class="d-flex align-items-center">
+            <button id="sidebarToggle" class="sidebar-toggle text-light">
+                <i class="bi bi-list"></i>
+            </button>
+            <h5 class="page-title mb-0">User Management</h5>
+        </div>
+        <div class="topbar-right d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="server-status-dot"></span>
+                <span class="small text-muted">Node-Alpha Online</span>
+            </div>
+            <div class="dropdown">
+                <a href="#" class="user-menu" data-bs-toggle="dropdown">
+                    <div class="user-avatar"><i class="bi bi-shield-shaded"></i></div>
+                    <span class="user-name" id="adminName">Console Root</span>
+                    <i class="bi bi-chevron-down"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/settings/"><i class="bi bi-person me-2"></i>Profile</a></li>
+                    <li><a class="dropdown-item" href="/settings/"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="logoutAdmin()"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="content-wrapper">
+        <!-- Search and Filter -->
+        <div class="row g-3 mb-4" data-aos="fade-up">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-black border-secondary text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control border-secondary text-light bg-black" id="searchInput" placeholder="Search by email, username, or name...">
+                </div>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="btn-group" role="group">
+                    <input type="radio" class="btn-check" name="statusFilter" id="all" value="all" checked>
+                    <label class="btn btn-outline-secondary" for="all">All Profiles</label>
+                    
+                    <input type="radio" class="btn-check" name="statusFilter" id="active" value="active">
+                    <label class="btn btn-outline-secondary" for="active">Active Only</label>
+                    
+                    <input type="radio" class="btn-check" name="statusFilter" id="inactive" value="inactive">
+                    <label class="btn btn-outline-secondary" for="inactive">Inactive Only</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="dashboard-card" data-aos="fade-up">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="bi bi-people-fill me-2"></i>Registered System Identities</h5>
+                <span class="badge bg-info" id="userCount">0</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Identity Email</th>
+                                <th>Username</th>
+                                <th>Full Name</th>
+                                <th>Status</th>
+                                <th>Verified</th>
+                                <th>Joined</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr><td colspan="7" class="text-center text-muted">Retrieving user directory...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- User Details Modal -->
+<div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-person-badge me-2"></i>Identity File Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4" id="userDetailsContent">
+                    <!-- Loaded dynamically -->
+                </div>
+                <hr style="border-top-color: var(--admin-border);">
+                <h6 class="text-light mb-3"><i class="bi bi-terminal me-2"></i>Recent Activity Scans</h6>
+                <div id="userPredictions">
+                    <p class="text-muted">Loading logs...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-danger" id="deleteUserBtn">Terminate Identity</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Modify Account Privileges</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editUserForm">
+                <div class="modal-body">
+                    <div class="form-group mb-3">
+                        <label class="form-label text-light">Account State</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isActive" checked>
+                            <label class="form-check-label text-light" for="isActive">
+                                Active & Monitored
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label text-light">Verification State</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isVerified">
+                            <label class="form-check-label text-light" for="isVerified">
+                                Email Verified & Trusted
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-gradient">Commit Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+let allUsers = [];
+let selectedUserId = null;
+
+// Check admin access
+async function checkAdminAccess() {
+    try {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/admin/login/';
+            return;
+        }
+        
+        const response = await fetch('/api/admin/check/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (!response.ok) {
+            window.location.href = '/admin/login/';
+            return;
+        }
+        
+        const data = await response.json();
+        document.getElementById('adminName').textContent = data.user.full_name || data.user.username;
+        loadAllUsers();
+    } catch (error) {
+        console.error('Error checking admin access:', error);
+        window.location.href = '/admin/login/';
+    }
+}
+
+// Load all users
+async function loadAllUsers() {
+    const token = localStorage.getItem('access_token');
+    
+    try {
+        const response = await fetch('/api/admin/users/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        allUsers = await response.json();
+        displayUsers(allUsers);
+    } catch (error) {
+        console.error('Error loading users:', error);
+    }
+}
+
+// Display users in table
+function displayUsers(users) {
+    const tbody = document.getElementById('usersTableBody');
+    document.getElementById('userCount').textContent = users.length;
+    
+    if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No users matching search filters.</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = users.map(user => `
+        <tr>
+            <td><strong>${user.email}</strong></td>
+            <td><code>${user.username}</code></td>
+            <td>${user.full_name || '-'}</td>
+            <td>
+                <span class="badge bg-${user.is_active ? 'success' : 'danger'}">
+                    ${user.is_active ? 'Active' : 'Inactive'}
+                </span>
+            </td>
+            <td>
+                <i class="bi bi-${user.is_verified ? 'check-circle-fill text-success' : 'x-circle-fill text-danger'}"></i>
+            </td>
+            <td><small>${new Date(user.created_at).toLocaleDateString()}</small></td>
+            <td>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary" onclick="viewUserDetails(${user.id})" title="View Details">
+                        <i class="bi bi-eye text-info"></i>
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="editUser(${user.id})" title="Edit Privileges">
+                        <i class="bi bi-pencil text-warning"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+// View user details
+async function viewUserDetails(userId) {
+    const token = localStorage.getItem('access_token');
+    selectedUserId = userId;
+    
+    try {
+        const response = await fetch(`/api/admin/users/${userId}/history/`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        const data = await response.json();
+        const user = data.user;
+        const predictions = data.predictions;
+        
+        document.getElementById('userDetailsContent').innerHTML = `
+            <div class="col-md-6 text-light">
+                <p class="mb-2"><strong>Identity Email:</strong> <span class="text-muted">${user.email}</span></p>
+                <p class="mb-2"><strong>Console Nick:</strong> <span class="text-muted">${user.username}</span></p>
+                <p class="mb-2"><strong>Operator Name:</strong> <span class="text-muted">${user.full_name || '-'}</span></p>
+            </div>
+            <div class="col-md-6 text-light">
+                <p class="mb-2"><strong>Access State:</strong> <span class="badge bg-${user.is_active ? 'success' : 'danger'}">${user.is_active ? 'Active' : 'Inactive'}</span></p>
+                <p class="mb-2"><strong>Security Clear:</strong> <span class="badge bg-${user.is_verified ? 'success' : 'warning'}">${user.is_verified ? 'Yes' : 'No'}</span></p>
+                <p class="mb-2"><strong>Provision Date:</strong> <span class="text-muted">${new Date(user.created_at).toLocaleDateString()}</span></p>
+            </div>
+        `;
+        
+        if (predictions.length > 0) {
+            document.getElementById('userPredictions').innerHTML = `
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Scan Target</th>
+                                <th>Blocked</th>
+                                <th>Benign</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${predictions.slice(0, 5).map(p => `
+                                <tr>
+                                    <td><small class="text-info">${p.filename}</small></td>
+                                    <td><small class="text-danger fw-bold">${p.attacks_detected}</small></td>
+                                    <td><small class="text-success">${p.normal_count}</small></td>
+                                    <td><small class="text-muted">${new Date(p.created_at).toLocaleString()}</small></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        } else {
+            document.getElementById('userPredictions').innerHTML = '<p class="text-muted small">No scans performed by this operator yet.</p>';
+        }
+        
+        document.getElementById('deleteUserBtn').onclick = () => deleteUser(userId);
+        new bootstrap.Modal(document.getElementById('userModal')).show();
+    } catch (error) {
+        console.error('Error loading user details:', error);
+    }
+}
+
+// Edit user modal
+function editUser(userId) {
+    selectedUserId = userId;
+    const user = allUsers.find(u => u.id === userId);
+    
+    if (user) {
+        document.getElementById('isActive').checked = user.is_active;
+        document.getElementById('isVerified').checked = user.is_verified;
+        new bootstrap.Modal(document.getElementById('editUserModal')).show();
+    }
+}
+
+// Save user changes
+document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const token = localStorage.getItem('access_token');
+    
+    const data = {
+        is_active: document.getElementById('isActive').checked,
+        is_verified: document.getElementById('isVerified').checked
+    };
+    
+    try {
+        const response = await fetch(`/api/admin/users/${selectedUserId}/`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(data)
+        });
+        
+        if (response.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('editUserModal')).hide();
+            loadAllUsers();
+        }
+    } catch (error) {
+        console.error('Error updating user:', error);
+    }
+});
+
+// Delete user
+async function deleteUser(userId) {
+    if (!confirm('CONFIRM TERMINATION: Deleting this user will purge their identity logs and settings. Proceed?')) {
+        return;
+    }
+    
+    const token = localStorage.getItem('access_token');
+    
+    try {
+        const response = await fetch(`/api/admin/users/${userId}/`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('userModal')).hide();
+            loadAllUsers();
+        }
+    } catch (error) {
+        console.error('Error deleting user:', error);
+    }
+}
+
+// Search filter
+document.getElementById('searchInput').addEventListener('keyup', (e) => {
+    const query = e.target.value.toLowerCase();
+    const filtered = allUsers.filter(user => 
+        user.email.toLowerCase().includes(query) ||
+        user.username.toLowerCase().includes(query) ||
+        (user.full_name && user.full_name.toLowerCase().includes(query))
+    );
+    displayUsers(filtered);
+});
+
+// Status filter
+document.querySelectorAll('input[name="statusFilter"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+        const filter = radio.value;
+        let filtered = allUsers;
+        
+        if (filter === 'active') {
+            filtered = allUsers.filter(u => u.is_active);
+        } else if (filter === 'inactive') {
+            filtered = allUsers.filter(u => !u.is_active);
+        }
+        
+        displayUsers(filtered);
+    });
+});
+
+function logoutAdmin() {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('isAdmin');
+    window.location.href = '/admin/login/';
+}
+
+// Initialize
+checkAdminAccess();
+</script>
+{% endblock %}

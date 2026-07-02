@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Register - CyberShield AI{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block page_name %}register{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-background">
+        <div class="cyber-grid"></div>
+    </div>
+    
+    <div class="auth-card" data-aos="fade-up">
+        <div class="auth-header text-center">
+            <a href="/" class="auth-logo">
+                <i class="bi bi-shield-lock-fill"></i>
+                <span>CyberShield AI</span>
+            </a>
+            <h2>Create Account</h2>
+            <p class="text-muted">Start detecting cyber threats today</p>
+        </div>
+        
+        <form id="registerForm" class="auth-form">
+            <div id="registerError" class="alert alert-danger" style="display: none;"></div>
+            
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" class="form-control" id="username" placeholder="johndoe" required minlength="3">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="email" class="form-label">Email Address</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <input type="email" class="form-control" id="email" placeholder="you@example.com" required>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="fullName" class="form-label">Full Name (Optional)</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                    <input type="text" class="form-control" id="fullName" placeholder="John Doe">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input type="password" class="form-control" id="password" placeholder="••••••••" required minlength="8">
+                    <button class="btn btn-outline-secondary toggle-password" type="button" data-target="password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <div class="password-requirements mt-2">
+                    <small class="text-muted">Min 8 characters with uppercase, lowercase, and number</small>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label for="confirmPassword" class="form-label">Confirm Password</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                    <input type="password" class="form-control" id="confirmPassword" placeholder="••••••••" required>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-gradient w-100" id="registerBtn">
+                <i class="bi bi-person-plus me-2"></i>Create Account
+            </button>
+        </form>
+        
+        <div class="auth-footer text-center mt-4">
+            <p>Already have an account? <a href="/login/">Sign In</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const username = document.getElementById('username').value;
+    const email = document.getElementById('email').value;
+    const fullName = document.getElementById('fullName').value;
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+    const errorDiv = document.getElementById('registerError');
+    const btn = document.getElementById('registerBtn');
+    
+    errorDiv.style.display = 'none';
+    
+    if (password !== confirmPassword) {
+        errorDiv.textContent = 'Passwords do not match';
+        errorDiv.style.display = 'block';
+        return;
+    }
+    
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating account...';
+    
+    try {
+        const response = await fetch('/api/auth/register/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username,
+                email,
+                full_name: fullName,
+                password,
+                confirm_password: confirmPassword
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            localStorage.setItem('accessToken', data.access_token);
+            localStorage.setItem('refreshToken', data.refresh_token);
+            localStorage.setItem('user', JSON.stringify(data.user));
+            showToast('Account created successfully!', 'success');
+            setTimeout(() => window.location.href = '/dashboard/', 500);
+        } else {
+            const errorMsg = data.detail || Object.values(data).flat().join(', ') || 'Registration failed';
+            throw new Error(errorMsg);
+        }
+    } catch (error) {
+        errorDiv.textContent = error.message;
+        errorDiv.style.display = 'block';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-person-plus me-2"></i>Create Account';
+    }
+});
+
+// Toggle password visibility
+document.querySelectorAll('.toggle-password').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const targetId = this.dataset.target || 'password';
+        const input = document.getElementById(targetId);
+        const icon = this.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.replace('bi-eye', 'bi-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.replace('bi-eye-slash', 'bi-eye');
+        }
+    });
+});
+</script>
+{% endblock %}

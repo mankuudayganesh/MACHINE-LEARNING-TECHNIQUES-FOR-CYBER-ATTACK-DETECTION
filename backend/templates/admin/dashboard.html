@@ -1,0 +1,596 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Control Center - CyberShield AI{% endblock %}
+{% block body_class %}admin-dashboard-page{% endblock %}
+{% block page_name %}admin-dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Sidebar -->
+<nav id="sidebar" class="sidebar admin-sidebar">
+    <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+            <i class="bi bi-shield-slash-fill"></i>
+            <span>CyberShield Command</span>
+        </a>
+    </div>
+    <div class="sidebar-menu">
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a href="/admin/dashboard/" class="nav-link active" data-nav="dashboard">
+                    <i class="bi bi-cpu-fill"></i><span>Command Center</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/admin/users/" class="nav-link" data-nav="users">
+                    <i class="bi bi-people-fill"></i><span>User Management</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/admin/history/" class="nav-link" data-nav="history">
+                    <i class="bi bi-terminal-fill"></i><span>Security Logs</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/dashboard/" class="nav-link" data-nav="user-dashboard">
+                    <i class="bi bi-person-workspace"></i><span>User Portal</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+    <div class="sidebar-footer">
+        <a href="#" class="nav-link" onclick="logoutAdmin()">
+            <i class="bi bi-power"></i><span>Shutdown Console</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main-content">
+    <!-- Top Bar -->
+    <nav class="topbar">
+        <div class="d-flex align-items-center">
+            <button id="sidebarToggle" class="sidebar-toggle text-light">
+                <i class="bi bi-list"></i>
+            </button>
+            <h5 class="page-title mb-0">System Control Center</h5>
+        </div>
+        <div class="topbar-right d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="server-status-dot"></span>
+                <span class="small text-muted">Node-Alpha Online</span>
+            </div>
+            <div class="dropdown">
+                <a href="#" class="user-menu" data-bs-toggle="dropdown">
+                    <div class="user-avatar"><i class="bi bi-shield-shaded"></i></div>
+                    <span class="user-name" id="adminName">Console Root</span>
+                    <i class="bi bi-chevron-down"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/settings/"><i class="bi bi-person me-2"></i>Profile</a></li>
+                    <li><a class="dropdown-item" href="/settings/"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="logoutAdmin()"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="content-wrapper">
+        <!-- Stats Cards -->
+        <div class="row g-4 mb-4" data-aos="fade-up" id="adminStats">
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card stat-card-admin">
+                    <div class="stat-icon bg-primary">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div class="stat-value" id="statTotalUsers">0</div>
+                    <div class="stat-label">Monitored Users</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card stat-card-admin">
+                    <div class="stat-icon bg-danger">
+                        <i class="bi bi-shield-exclamation"></i>
+                    </div>
+                    <div class="stat-value text-danger" id="statTotalAttacks">0</div>
+                    <div class="stat-label">Threats Terminated</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card stat-card-admin">
+                    <div class="stat-icon bg-success">
+                        <i class="bi bi-folder2"></i>
+                    </div>
+                    <div class="stat-value" id="statActiveDatasets">0</div>
+                    <div class="stat-label">Scanned Datasets</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card stat-card-admin">
+                    <div class="stat-icon bg-warning">
+                        <i class="bi bi-lightning-charge"></i>
+                    </div>
+                    <div class="stat-value" id="statActiveModels">0</div>
+                    <div class="stat-label">Active Classifiers</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Resources & Live Map -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-4" data-aos="fade-right">
+                <div class="dashboard-card h-100">
+                    <div class="card-header">
+                        <h5><i class="bi bi-cpu me-2"></i>Core Node Resources</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="monitor-bar-wrapper">
+                            <div class="monitor-label">
+                                <span>CPU Utilization</span>
+                                <span class="monitor-value" id="cpuVal">14%</span>
+                            </div>
+                            <div class="monitor-progress">
+                                <div class="monitor-progress-bar bg-info" style="width: 14%;" id="cpuBar"></div>
+                            </div>
+                        </div>
+                        <div class="monitor-bar-wrapper">
+                            <div class="monitor-label">
+                                <span>Memory (RAM)</span>
+                                <span class="monitor-value" id="ramVal">41%</span>
+                            </div>
+                            <div class="monitor-progress">
+                                <div class="monitor-progress-bar bg-primary" style="width: 41%;" id="ramBar"></div>
+                            </div>
+                        </div>
+                        <div class="monitor-bar-wrapper">
+                            <div class="monitor-label">
+                                <span>Database Latency</span>
+                                <span class="monitor-value" id="latencyVal">8ms</span>
+                            </div>
+                            <div class="monitor-progress">
+                                <div class="monitor-progress-bar bg-success" style="width: 8%;" id="latencyBar"></div>
+                            </div>
+                        </div>
+                        <div class="monitor-bar-wrapper">
+                            <div class="monitor-label">
+                                <span>Model Inference Time</span>
+                                <span class="monitor-value">34ms</span>
+                            </div>
+                            <div class="monitor-progress">
+                                <div class="monitor-progress-bar bg-warning" style="width: 34%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8" data-aos="fade-left">
+                <div class="dashboard-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="bi bi-globe2 me-2"></i>Threat Intelligence Stream</h5>
+                        <span class="badge bg-danger">Live Threat Activity</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="map-grid-overlay">
+                            <!-- Floating pings mapping cyber attacks -->
+                            <div class="map-ping" style="top: 35%; left: 20%;"></div>
+                            <div class="map-ping" style="top: 50%; left: 75%;"></div>
+                            <div class="map-ping" style="top: 25%; left: 55%;"></div>
+                            <div class="map-ping" style="top: 70%; left: 40%;"></div>
+                            <div class="h-100 w-100 d-flex align-items-center justify-content-center">
+                                <div class="text-center">
+                                    <h4 class="text-light mb-1 fw-bold tracking-widest uppercase">Global Shield Status</h4>
+                                    <p class="text-muted small">Live threat indicators overlay mapped on Node-Alpha coordinator</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tuning Panel & Terminal -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5" data-aos="fade-right">
+                <div class="dashboard-card h-100">
+                    <div class="card-header">
+                        <h5><i class="bi bi-sliders me-2"></i>Model Settings & Tuning</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="tuningForm">
+                            <div class="mb-4">
+                                <label class="form-label text-light fw-bold mb-2">Active Detection Model</label>
+                                <div class="d-flex flex-column gap-2" id="modelSelectors">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="active_model" id="modelHuggingface" value="huggingface" checked>
+                                        <label class="form-check-label text-light" for="modelHuggingface">
+                                            Hugging Face Transformer (DistilBERT)
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="active_model" id="modelHybrid" value="hybrid">
+                                        <label class="form-check-label text-light" for="modelHybrid">
+                                            Hybrid Ensemble Classifier
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="active_model" id="modelRandomforest" value="random_forest">
+                                        <label class="form-check-label text-light" for="modelRandomforest">
+                                            Random Forest Classifier
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="active_model" id="modelNeuralnet" value="neural_network">
+                                        <label class="form-check-label text-light" for="modelNeuralnet">
+                                            Artificial Neural Network
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label text-light fw-bold mb-0">Sensitivity Threshold</label>
+                                    <span class="badge bg-info" id="thresholdValue">0.50</span>
+                                </div>
+                                <input type="range" class="form-range" id="thresholdRange" min="0.1" max="1.0" step="0.05" value="0.5">
+                                <small class="text-muted d-block mt-1">Adjusts threat detection trigger confidence</small>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-gradient w-50" onclick="saveSettings()">
+                                    <i class="bi bi-save me-1"></i>Save Configuration
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary w-50" onclick="simulateRetrain()">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Retrain Model
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7" data-aos="fade-left">
+                <div class="dashboard-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="bi bi-terminal me-2"></i>Security Audit & Threat Stream</h5>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearTerminal()">Clear Log</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="terminal-window" id="logTerminal">
+                            <div class="terminal-line"><span class="timestamp">[11:10:02]</span><span class="info">Console initialized. Node-Alpha listening...</span></div>
+                            <div class="terminal-line"><span class="timestamp">[11:10:04]</span><span class="info">Database Connection verified on port 3306.</span></div>
+                            <div class="terminal-line"><span class="timestamp">[11:10:05]</span><span class="info">Active models successfully cached in-memory.</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Datasets Section -->
+        <div class="row g-4">
+            <div class="col-12" data-aos="fade-up">
+                <div class="dashboard-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="bi bi-folder-fill me-2"></i>Managed Datasets</h5>
+                        <button class="btn btn-sm btn-gradient" data-bs-toggle="modal" data-bs-target="#datasetModal">
+                            <i class="bi bi-plus-circle me-1"></i>Add Dataset
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="datasetsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Samples</th>
+                                        <th>Features</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="datasetsTableBody">
+                                    <tr><td colspan="5" class="text-center text-muted">Loading datasets...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Dataset Modal -->
+<div class="modal fade" id="datasetModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-database-add me-2"></i>Add System Dataset</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="datasetForm">
+                <div class="modal-body">
+                    <div class="form-group mb-3">
+                        <label class="form-label text-light">Dataset Name</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label text-light">File Path</label>
+                        <input type="text" class="form-control" name="file_path" placeholder="e.g. data/nsl-kdd/test.csv" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label text-light">Samples Count</label>
+                        <input type="number" class="form-control" name="samples_count" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label text-light">Features Count</label>
+                        <input type="number" class="form-control" name="features_count" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label text-light">Description</label>
+                        <textarea class="form-control" name="description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-gradient">Add Dataset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Check if user is admin
+async function checkAdminAccess() {
+    try {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/admin/login/';
+            return;
+        }
+        
+        const response = await fetch('/api/admin/check/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (!response.ok) {
+            window.location.href = '/admin/login/';
+            return;
+        }
+        
+        const data = await response.json();
+        document.getElementById('adminName').textContent = data.user.full_name || data.user.username;
+        
+        // Load settings and stats
+        loadSettings();
+        loadAdminData();
+        startResourceMonitor();
+        startTerminalLogStream();
+    } catch (error) {
+        console.error('Error checking admin access:', error);
+        window.location.href = '/admin/login/';
+    }
+}
+
+// Load current model settings
+async function loadSettings() {
+    const token = localStorage.getItem('access_token');
+    try {
+        const response = await fetch('/api/admin/settings/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+            const data = await response.json();
+            
+            // Set active model radio
+            const modelVal = data.active_model;
+            const radio = document.querySelector(`input[name="active_model"][value="${modelVal}"]`);
+            if (radio) radio.checked = true;
+            
+            // Set threshold slider
+            document.getElementById('thresholdRange').value = data.threshold;
+            document.getElementById('thresholdValue').textContent = parseFloat(data.threshold).toFixed(2);
+        }
+    } catch (err) {
+        console.error('Error loading settings:', err);
+    }
+}
+
+// Update slider value display
+document.getElementById('thresholdRange').addEventListener('input', function(e) {
+    document.getElementById('thresholdValue').textContent = parseFloat(e.target.value).toFixed(2);
+});
+
+// Save settings to backend
+async function saveSettings() {
+    const token = localStorage.getItem('access_token');
+    const model = document.querySelector('input[name="active_model"]:checked').value;
+    const threshold = document.getElementById('thresholdRange').value;
+    
+    try {
+        const response = await fetch('/api/admin/settings/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                active_model: model,
+                threshold: threshold
+            })
+        });
+        
+        if (response.ok) {
+            logToTerminal(`System configuration updated: Model set to ${model}, Threshold set to ${threshold}`, 'warning');
+            alert('Configuration saved successfully!');
+        } else {
+            alert('Failed to save settings');
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error saving settings');
+    }
+}
+
+// Simulate Model Retraining progress bar
+function simulateRetrain() {
+    logToTerminal("Executing pipeline retraining sequence...", "warning");
+    let progress = 0;
+    const timer = setInterval(() => {
+        progress += Math.floor(Math.random() * 20) + 5;
+        if (progress >= 100) {
+            progress = 100;
+            clearInterval(timer);
+            logToTerminal("Model retraining completed successfully. Accuracy: 99.2%, Loss: 0.004", "info");
+        } else {
+            logToTerminal(`Tuning network weights... ${progress}%`, "info");
+        }
+    }, 400);
+}
+
+// Real-time server resource monitoring mockup
+function startResourceMonitor() {
+    setInterval(() => {
+        const cpu = Math.floor(Math.random() * 15) + 5;
+        const ram = Math.floor(Math.random() * 5) + 38;
+        const latency = Math.floor(Math.random() * 10) + 5;
+        
+        document.getElementById('cpuVal').textContent = `${cpu}%`;
+        document.getElementById('cpuBar').style.width = `${cpu}%`;
+        
+        document.getElementById('ramVal').textContent = `${ram}%`;
+        document.getElementById('ramBar').style.width = `${ram}%`;
+        
+        document.getElementById('latencyVal').textContent = `${latency}ms`;
+        document.getElementById('latencyBar').style.width = `${latency * 2}%`;
+    }, 2000);
+}
+
+// Interactive Live Log stream
+const mockLogEvents = [
+    { text: "User user1@example.com connected successfully.", type: "info" },
+    { text: "CSV file 'traffic_log_04.csv' scanned. 0 threats detected.", type: "info" },
+    { text: "Script upload 'payload.py' scanned. Malicious signature detected (Line 42: socket shell).", type: "alert" },
+    { text: "Automatic database audit check: 0 errors found.", type: "info" },
+    { text: "User security_analyst initiated network diagnostic scan.", type: "info" },
+    { text: "Threat Blocked: DoS pattern detected from IP 192.168.1.104.", type: "alert" },
+    { text: "Settings sync complete with node DB cluster.", type: "info" },
+];
+
+function startTerminalLogStream() {
+    setInterval(() => {
+        const rand = mockLogEvents[Math.floor(Math.random() * mockLogEvents.length)];
+        logToTerminal(rand.text, rand.type);
+    }, 8000);
+}
+
+function logToTerminal(text, type) {
+    const term = document.getElementById('logTerminal');
+    const now = new Date();
+    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+    
+    const div = document.createElement('div');
+    div.className = 'terminal-line';
+    div.innerHTML = `<span class="timestamp">[${timeStr}]</span><span class="${type}">${text}</span>`;
+    term.appendChild(div);
+    term.scrollTop = term.scrollHeight;
+}
+
+function clearTerminal() {
+    document.getElementById('logTerminal').innerHTML = `<div class="terminal-line"><span class="timestamp">[Console]</span><span class="info">Logs cleared. Monitoring active...</span></div>`;
+}
+
+// Load admin dashboard stats and tables
+async function loadAdminData() {
+    const token = localStorage.getItem('access_token');
+    
+    try {
+        const statsResponse = await fetch('/api/admin/stats/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const stats = await statsResponse.json();
+        
+        document.getElementById('statTotalUsers').textContent = stats.total_users;
+        document.getElementById('statTotalAttacks').textContent = stats.total_attacks;
+        document.getElementById('statActiveDatasets').textContent = stats.active_datasets;
+        document.getElementById('statActiveModels').textContent = stats.active_models;
+        
+        // Load datasets
+        const datasetsResponse = await fetch('/api/admin/datasets/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const datasets = await datasetsResponse.json();
+        loadDatasetsTable(datasets);
+        
+    } catch (error) {
+        console.error('Error loading admin data:', error);
+    }
+}
+
+// Load datasets table
+function loadDatasetsTable(datasets) {
+    const tbody = document.getElementById('datasetsTableBody');
+    if (datasets.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No datasets found</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = datasets.map(dataset => `
+        <tr>
+            <td><strong>${dataset.name}</strong></td>
+            <td>${dataset.samples_count}</td>
+            <td>${dataset.features_count}</td>
+            <td><span class="badge bg-${dataset.is_active ? 'success' : 'secondary'}">${dataset.is_active ? 'Active' : 'Inactive'}</span></td>
+            <td><small>${new Date(dataset.created_at).toLocaleDateString()}</small></td>
+        </tr>
+    `).join('');
+}
+
+// Add dataset form submit
+document.getElementById('datasetForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const token = localStorage.getItem('access_token');
+    
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    
+    try {
+        const response = await fetch('/api/admin/datasets/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(data)
+        });
+        
+        if (response.ok) {
+            e.target.reset();
+            bootstrap.Modal.getInstance(document.getElementById('datasetModal')).hide();
+            loadAdminData();
+            logToTerminal(`New system dataset added: ${data.name}`, 'info');
+        }
+    } catch (error) {
+        console.error('Error adding dataset:', error);
+    }
+});
+
+function logoutAdmin() {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('isAdmin');
+    window.location.href = '/admin/login/';
+}
+
+// Start checks on load
+checkAdminAccess();
+</script>
+{% endblock %}

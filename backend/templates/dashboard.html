@@ -1,0 +1,353 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - CyberShield AI{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+{% block page_name %}dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Sidebar -->
+<nav id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+            <i class="bi bi-shield-lock-fill"></i>
+            <span>CyberShield</span>
+        </a>
+    </div>
+    <div class="sidebar-menu">
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a href="/dashboard/" class="nav-link active" data-nav="dashboard">
+                    <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/analyze/" class="nav-link" data-nav="analyze">
+                    <i class="bi bi-search"></i><span>Analyze</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/history/" class="nav-link" data-nav="history">
+                    <i class="bi bi-clock-history"></i><span>History</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/settings/" class="nav-link" data-nav="settings">
+                    <i class="bi bi-gear"></i><span>Settings</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+    <div class="sidebar-footer">
+        <a href="#" class="nav-link" onclick="logout()">
+            <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main-content">
+    <!-- Top Bar -->
+    <nav class="topbar">
+        <div class="d-flex align-items-center">
+            <button id="sidebarToggle" class="sidebar-toggle">
+                <i class="bi bi-list"></i>
+            </button>
+            <h5 class="page-title mb-0">Dashboard</h5>
+        </div>
+        <div class="topbar-right">
+            <div class="dropdown">
+                <a href="#" class="user-menu" data-bs-toggle="dropdown">
+                    <div class="user-avatar"><i class="bi bi-person-fill"></i></div>
+                    <span class="user-name" id="userName">User</span>
+                    <i class="bi bi-chevron-down"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/settings/"><i class="bi bi-person me-2"></i>Profile</a></li>
+                    <li><a class="dropdown-item" href="/settings/"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="content-wrapper">
+        <!-- Stats Cards -->
+        <div class="row g-4 mb-4" data-aos="fade-up" id="dashboardStats">
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon bg-primary">
+                        <i class="bi bi-file-earmark-bar-graph"></i>
+                    </div>
+                    <div class="stat-value" id="statTotalAnalyses">0</div>
+                    <div class="stat-label">Total Analyses</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon bg-danger">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-value" id="statAttacks">0</div>
+                    <div class="stat-label">Attacks Detected</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon bg-success">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+                    <div class="stat-value" id="statNormal">0</div>
+                    <div class="stat-label">Normal Traffic</div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon bg-warning">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </div>
+                    <div class="stat-value" id="statAccuracy">99.2%</div>
+                    <div class="stat-label">Detection Rate</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8" data-aos="fade-right">
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-upload me-2"></i>Quick Analyze</h5>
+                        <p class="text-muted mb-0">Upload a CSV file to analyze network traffic</p>
+                    </div>
+                    <div class="card-body">
+                        <div id="dropZone" class="drop-zone">
+                            <div class="drop-zone-icon">
+                                <i class="bi bi-cloud-arrow-up"></i>
+                            </div>
+                            <h4>Drag & Drop your CSV file here</h4>
+                            <p>or click to browse files</p>
+                            <button type="button" id="browseBtn" class="btn btn-gradient browse-btn">
+                                <i class="bi bi-folder2-open me-2"></i>Browse Files
+                            </button>
+                            <p class="file-types">Supported: All files (including code files, binaries, logs, and CSVs)</p>
+                        </div>
+                        <input type="file" id="fileInput" hidden>
+                        <div id="selectedFile"></div>
+                        <div class="analysis-actions">
+                            <button id="analyzeBtn" class="btn btn-gradient" onclick="analyzeFile()" disabled>
+                                <i class="bi bi-cpu me-2"></i>Analyze Traffic
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4" data-aos="fade-left">
+                <div class="dashboard-card h-100">
+                    <div class="card-header">
+                        <h5><i class="bi bi-info-circle me-2"></i>Quick Guide</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="quick-guide">
+                            <div class="guide-item">
+                                <div class="guide-step">1</div>
+                                <div class="guide-text">
+                                    <strong>Upload CSV</strong>
+                                    <p>Upload your network traffic data in NSL-KDD format</p>
+                                </div>
+                            </div>
+                            <div class="guide-item">
+                                <div class="guide-step">2</div>
+                                <div class="guide-text">
+                                    <strong>AI Analysis</strong>
+                                    <p>Our ML model analyzes each connection for threats</p>
+                                </div>
+                            </div>
+                            <div class="guide-item">
+                                <div class="guide-step">3</div>
+                                <div class="guide-text">
+                                    <strong>View Results</strong>
+                                    <p>Get detailed predictions with confidence scores</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section (Hidden by default) -->
+        <div id="resultsContainer" class="row g-4 mb-4" style="display: none;">
+            <div class="col-12" data-aos="fade-up">
+                <div class="dashboard-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="bi bi-bar-chart me-2"></i>Analysis Results</h5>
+                        <div class="btn-group">
+                            <button class="btn btn-outline-primary btn-sm" onclick="exportResults('csv')">
+                                <i class="bi bi-filetype-csv me-1"></i>CSV
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm" onclick="exportResults('json')">
+                                <i class="bi bi-filetype-json me-1"></i>JSON
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <div class="result-stat">
+                                    <i class="bi bi-list-ol text-primary"></i>
+                                    <div>
+                                        <span class="stat-label">Total Records</span>
+                                        <span id="totalCount" class="stat-value">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="result-stat">
+                                    <i class="bi bi-bug text-danger"></i>
+                                    <div>
+                                        <span class="stat-label">Attacks Detected</span>
+                                        <span id="attackCount" class="stat-value text-danger">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="result-stat">
+                                    <i class="bi bi-check-circle text-success"></i>
+                                    <div>
+                                        <span class="stat-label">Normal Traffic</span>
+                                        <span id="normalCount" class="stat-value text-success">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0">Uploaded File - Predictions (First 100)</h6>
+                                <button class="btn btn-outline-primary btn-sm" onclick="showAllPredictions()">
+                                    <i class="bi bi-list-ul me-1"></i> Show All
+                                </button>
+                            </div>
+                            <table class="table table-dark table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Prediction</th>
+                                        <th>Label</th>
+                                        <th>Confidence</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resultsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- All Predictions Modal -->
+        <div class="modal fade" id="allPredictionsModal" tabindex="-1" aria-labelledby="allPredictionsLabel" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="allPredictionsLabel">All Predictions</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <label for="allPredFilter" class="small text-muted mb-0">Filter</label>
+                                <select id="allPredFilter" class="form-select form-select-sm" style="width:auto;" onchange="allPredSetFilter(this.value)">
+                                    <option value="all" selected>All</option>
+                                    <option value="attacks">Attacks only</option>
+                                    <option value="normal">Normal only</option>
+                                    <option value="mismatch">Mismatches only</option>
+                                </select>
+                            </div>
+                            <div class="input-group input-group-sm" style="max-width: 300px;">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input id="allPredSearch" type="text" class="form-control" placeholder="Search…" oninput="allPredSetQuery(this.value)">
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-dark table-striped table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Prediction</th>
+                                        <th>Label</th>
+                                        <th>Confidence</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="allPredictionsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <button id="allPredPrev" type="button" class="btn btn-outline-light btn-sm" onclick="allPredPrevPage()">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
+                            <span id="allPredPageInfo" class="small text-muted">Page 1/1</span>
+                            <button id="allPredNext" type="button" class="btn btn-outline-light btn-sm" onclick="allPredNextPage()">
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="allPredPageSize" class="small text-muted mb-0">Rows per page</label>
+                            <select id="allPredPageSize" class="form-select form-select-sm" style="width: auto;" onchange="allPredChangePageSize(this.value)">
+                                <option value="50">50</option>
+                                <option value="100" selected>100</option>
+                                <option value="200">200</option>
+                                <option value="500">500</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent History -->
+        <div class="row g-4">
+            <div class="col-12" data-aos="fade-up">
+                <div class="dashboard-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="bi bi-clock-history me-2"></i>Recent Analysis History</h5>
+                        <a href="/history/" class="btn btn-outline-primary btn-sm">View All</a>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>File</th>
+                                        <th>Date</th>
+                                        <th>Samples</th>
+                                        <th>Results</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody">
+                                    <!-- Will be populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

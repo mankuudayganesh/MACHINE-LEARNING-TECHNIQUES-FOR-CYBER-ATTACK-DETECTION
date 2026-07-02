@@ -1,0 +1,436 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Settings - CyberShield AI{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+{% block page_name %}settings{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/settings.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Sidebar -->
+<nav id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+            <i class="bi bi-shield-lock-fill"></i>
+            <span>CyberShield</span>
+        </a>
+    </div>
+    <div class="sidebar-menu">
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a href="/dashboard/" class="nav-link" data-nav="dashboard">
+                    <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/analyze/" class="nav-link" data-nav="analyze">
+                    <i class="bi bi-search"></i><span>Analyze</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/history/" class="nav-link" data-nav="history">
+                    <i class="bi bi-clock-history"></i><span>History</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/settings/" class="nav-link" data-nav="settings">
+                    <i class="bi bi-gear"></i><span>Settings</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+    <div class="sidebar-footer">
+        <a href="#" class="nav-link" onclick="logout()">
+            <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main-content">
+    <nav class="topbar">
+        <div class="d-flex align-items-center">
+            <button id="sidebarToggle" class="sidebar-toggle"><i class="bi bi-list"></i></button>
+            <h5 class="page-title mb-0">Settings</h5>
+        </div>
+        <div class="topbar-right">
+            <div class="dropdown">
+                <a href="#" class="user-menu" data-bs-toggle="dropdown">
+                    <div class="user-avatar"><i class="bi bi-person-fill"></i></div>
+                    <span class="user-name" id="userName">User</span>
+                    <i class="bi bi-chevron-down"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/settings/"><i class="bi bi-person me-2"></i>Profile</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="content-wrapper">
+        <div class="row g-4">
+            <!-- Profile Section -->
+            <div class="col-lg-7" data-aos="fade-right">
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-person-lines-fill me-2"></i>Profile</h5>
+                        <span class="text-muted">Update your account details</span>
+                    </div>
+                    <div class="card-body">
+                        <form id="profileForm" class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label">Username</label>
+                                <input type="text" class="form-control" id="usernameInput" readonly disabled>
+                                <div class="form-text">Username cannot be changed</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" id="emailInput" placeholder="you@example.com" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" class="form-control" id="fullNameInput" placeholder="Your name">
+                            </div>
+                            <div class="col-12 d-flex justify-content-end">
+                                <button type="submit" class="btn btn-gradient" id="saveProfileBtn">
+                                    <i class="bi bi-save me-2"></i>Save Profile
+                                </button>
+                            </div>
+                            <div class="col-12">
+                                <div id="profileMessage" class="alert d-none" role="alert"></div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Info & Password -->
+            <div class="col-lg-5" data-aos="fade-left">
+                <!-- Account Info -->
+                <div class="dashboard-card mb-4">
+                    <div class="card-header">
+                        <h5><i class="bi bi-info-circle me-2"></i>Account Info</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Account Status</small>
+                            <p class="mb-0" id="accountStatus">
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Active</span>
+                            </p>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Email Verified</small>
+                            <p class="mb-0" id="emailVerified">
+                                <i class="bi bi-hourglass-split"></i> Loading...
+                            </p>
+                        </div>
+                        <div class="mb-0">
+                            <small class="text-muted">Member Since</small>
+                            <p class="mb-0" id="memberSince">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Change Password -->
+                <div class="dashboard-card mb-4">
+                    <div class="card-header">
+                        <h5><i class="bi bi-shield-lock me-2"></i>Change Password</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="passwordForm" class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label">Current Password</label>
+                                <input type="password" class="form-control" id="currentPassword" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">New Password</label>
+                                <input type="password" class="form-control" id="newPassword" required minlength="8">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Confirm New Password</label>
+                                <input type="password" class="form-control" id="confirmNewPassword" required>
+                            </div>
+                            <div class="col-12 d-flex justify-content-end">
+                                <button type="submit" class="btn btn-outline-primary" id="changePasswordBtn">
+                                    <i class="bi bi-key me-2"></i>Update Password
+                                </button>
+                            </div>
+                            <div class="col-12">
+                                <div id="passwordMessage" class="alert d-none" role="alert"></div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <h5 class="text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Danger Zone</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Deleting your account removes all your data. This cannot be undone.</p>
+                        <button class="btn btn-outline-danger w-100" id="deleteAccountBtn">
+                            <i class="bi bi-trash me-2"></i>Delete Account
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if user is authenticated
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+        window.location.href = '/login/';
+        return;
+    }
+    
+    loadProfile();
+    attachSettingsHandlers();
+});
+
+async function loadProfile() {
+    try {
+        const token = localStorage.getItem('accessToken');
+        
+        const response = await fetch('/api/users/me/', {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const user = await response.json();
+            
+            // Fill profile form
+            document.getElementById('usernameInput').value = user.username || '';
+            document.getElementById('emailInput').value = user.email || '';
+            document.getElementById('fullNameInput').value = user.full_name || '';
+            
+            // Update topbar username
+            const userNameEl = document.getElementById('userName');
+            if (userNameEl) {
+                userNameEl.textContent = user.username || 'User';
+            }
+            
+            // Account info
+            document.getElementById('emailVerified').innerHTML = user.is_verified 
+                ? '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Verified</span>'
+                : '<span class="badge bg-warning"><i class="bi bi-exclamation-circle me-1"></i>Not Verified</span>';
+            
+            if (user.created_at) {
+                const date = new Date(user.created_at);
+                document.getElementById('memberSince').textContent = date.toLocaleDateString('en-US', {
+                    year: 'numeric', month: 'long', day: 'numeric'
+                });
+            } else {
+                document.getElementById('memberSince').textContent = 'Recently joined';
+            }
+        } else if (response.status === 401) {
+            // Unauthorized - token expired or invalid
+            console.warn('Unauthorized - redirecting to login');
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login/';
+        } else {
+            throw new Error('Failed to load profile');
+        }
+    } catch (error) {
+        console.error('Error loading profile:', error);
+        document.getElementById('emailVerified').innerHTML = '<span class="text-danger">Error loading data</span>';
+        document.getElementById('memberSince').textContent = 'Error loading data';
+    }
+}
+
+function attachSettingsHandlers() {
+    // Profile form
+    document.getElementById('profileForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('saveProfileBtn');
+        const msg = document.getElementById('profileMessage');
+        
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+        msg.className = 'alert d-none';
+        
+        try {
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch('/api/users/me/', {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    email: document.getElementById('emailInput').value,
+                    full_name: document.getElementById('fullNameInput').value
+                })
+            });
+            
+            if (response.ok) {
+                const updatedUser = await response.json();
+                msg.className = 'alert alert-success';
+                msg.textContent = '✓ Profile updated successfully in database!';
+                
+                // Update UI with fresh data
+                document.getElementById('emailInput').value = updatedUser.email;
+                document.getElementById('fullNameInput').value = updatedUser.full_name || '';
+                
+                // Show success toast
+                if (typeof showToast !== 'undefined') {
+                    showToast('Profile updated successfully', 'success');
+                }
+                
+                // Reload profile to sync all data
+                setTimeout(() => loadProfile(), 500);
+            } else {
+                const data = await response.json();
+                throw new Error(data.detail || data.email?.[0] || 'Update failed');
+            }
+        } catch (error) {
+            msg.className = 'alert alert-danger';
+            msg.textContent = '✗ ' + error.message;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-save me-2"></i>Save Profile';
+        }
+    });
+    
+    // Password form
+    document.getElementById('passwordForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('changePasswordBtn');
+        const msg = document.getElementById('passwordMessage');
+        
+        const currentPass = document.getElementById('currentPassword').value;
+        const newPass = document.getElementById('newPassword').value;
+        const confirmPass = document.getElementById('confirmNewPassword').value;
+        
+        // Validation
+        if (!currentPass) {
+            msg.className = 'alert alert-danger';
+            msg.textContent = '✗ Current password is required';
+            return;
+        }
+        
+        if (newPass.length < 8) {
+            msg.className = 'alert alert-danger';
+            msg.textContent = '✗ New password must be at least 8 characters';
+            return;
+        }
+        
+        if (newPass !== confirmPass) {
+            msg.className = 'alert alert-danger';
+            msg.textContent = '✗ Passwords do not match';
+            return;
+        }
+        
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Updating...';
+        msg.className = 'alert d-none';
+        
+        try {
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch('/api/users/me/change-password/', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    current_password: currentPass,
+                    new_password: newPass
+                })
+            });
+            
+            if (response.ok) {
+                msg.className = 'alert alert-success';
+                msg.textContent = '✓ Password changed successfully in database!';
+                
+                if (typeof showToast !== 'undefined') {
+                    showToast('Password updated successfully', 'success');
+                }
+                
+                // Clear form
+                this.reset();
+                
+                // Hide success message after 3 seconds
+                setTimeout(() => {
+                    msg.className = 'alert d-none';
+                }, 3000);
+            } else {
+                const data = await response.json();
+                throw new Error(data.detail || data.current_password?.[0] || data.new_password?.[0] || 'Update failed');
+            }
+        } catch (error) {
+            msg.className = 'alert alert-danger';
+            msg.textContent = '✗ ' + error.message;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-key me-2"></i>Update Password';
+        }
+    });
+    
+    // Delete account
+    document.getElementById('deleteAccountBtn').addEventListener('click', async function() {
+        const confirmText = prompt('⚠️ WARNING: This will permanently delete your account and all data.\n\nType "DELETE" to confirm:');
+        
+        if (confirmText !== 'DELETE') {
+            if (confirmText !== null) {
+                alert('Account deletion cancelled. You must type "DELETE" exactly.');
+            }
+            return;
+        }
+        
+        const btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Deleting...';
+        
+        try {
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch('/api/users/me/', {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
+                alert('✓ Account deleted successfully from database!');
+                
+                // Clear all data
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
+                
+                // Redirect to home
+                window.location.href = '/';
+            } else {
+                const data = await response.json();
+                throw new Error(data.detail || 'Delete failed');
+            }
+        } catch (error) {
+            alert('✗ Error: ' + error.message);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-trash me-2"></i>Delete Account';
+        }
+    });
+}
+</script>
+{% endblock %}

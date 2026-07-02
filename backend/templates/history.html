@@ -1,0 +1,331 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}History - CyberShield AI{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+{% block page_name %}history{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Sidebar -->
+<nav id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+            <i class="bi bi-shield-lock-fill"></i>
+            <span>CyberShield</span>
+        </a>
+    </div>
+    <div class="sidebar-menu">
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a href="/dashboard/" class="nav-link" data-nav="dashboard">
+                    <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/analyze/" class="nav-link" data-nav="analyze">
+                    <i class="bi bi-search"></i><span>Analyze</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/history/" class="nav-link" data-nav="history">
+                    <i class="bi bi-clock-history"></i><span>History</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/settings/" class="nav-link" data-nav="settings">
+                    <i class="bi bi-gear"></i><span>Settings</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+    <div class="sidebar-footer">
+        <a href="#" class="nav-link" onclick="logout()">
+            <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main-content">
+    <nav class="topbar">
+        <div class="d-flex align-items-center">
+            <button id="sidebarToggle" class="sidebar-toggle"><i class="bi bi-list"></i></button>
+            <h5 class="page-title mb-0">Analysis History</h5>
+        </div>
+        <div class="topbar-right">
+            <div class="dropdown">
+                <a href="#" class="user-menu" data-bs-toggle="dropdown">
+                    <div class="user-avatar"><i class="bi bi-person-fill"></i></div>
+                    <span class="user-name" id="userName">User</span>
+                    <i class="bi bi-chevron-down"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/settings/"><i class="bi bi-person me-2"></i>Profile</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="content-wrapper">
+        <div class="row g-4">
+            <div class="col-12" data-aos="fade-up">
+                <div class="dashboard-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="bi bi-clock-history me-2"></i>All Analysis History</h5>
+                        <button class="btn btn-outline-danger btn-sm" onclick="clearAllHistory()">
+                            <i class="bi bi-trash me-1"></i>Clear All
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Filename</th>
+                                        <th>Total Records</th>
+                                        <th>Attacks</th>
+                                        <th>Normal</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyBody">
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">
+                                            <span class="spinner-border spinner-border-sm me-2"></span>
+                                            Loading history...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Check authentication
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+        window.location.href = '/login/';
+        return;
+    }
+    
+    loadFullHistory();
+    
+    // Auto-refresh every 30 seconds
+    setInterval(loadFullHistory, 30000);
+});
+
+async function loadFullHistory() {
+    const historyBody = document.getElementById('historyBody');
+    
+    try {
+        const token = localStorage.getItem('accessToken');
+        const response = await fetch('/api/predictions/history/', {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            const items = data.results || data;
+            
+            console.log('History data:', items); // Debug log
+            
+            if (items && items.length > 0) {
+                historyBody.innerHTML = items.map(item => {
+                    const totalSamples = item.total_samples || item.total_records || 0;
+                    const attacks = item.attacks_detected || item.attack_count || 0;
+                    const normal = item.normal_count || 0;
+                    
+                    return `
+                    <tr>
+                        <td>${formatDate(item.created_at)}</td>
+                        <td>
+                            <i class="bi bi-file-earmark-spreadsheet text-primary me-2"></i>
+                            ${item.filename || 'Uploaded File'}
+                        </td>
+                        <td>${totalSamples}</td>
+                        <td><span class="badge bg-danger">${attacks}</span></td>
+                        <td><span class="badge bg-success">${normal}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewDetails(${item.id})">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteAnalysis(${item.id})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `}).join('');
+            } else {
+                historyBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                            No analysis history yet. Upload a file to get started.
+                        </td>
+                    </tr>
+                `;
+            }
+        } else if (response.status === 401) {
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login/';
+        } else {
+            throw new Error('Failed to load history');
+        }
+    } catch (error) {
+        console.error('Error loading history:', error);
+        historyBody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center text-danger py-4">
+                    <i class="bi bi-exclamation-circle fs-1 d-block mb-2"></i>
+                    Error loading history: ${error.message}
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+async function viewDetails(id) {
+    try {
+        const token = localStorage.getItem('accessToken');
+        const response = await fetch(`/api/predictions/${id}/`, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            
+            // Store results and redirect to dashboard
+            sessionStorage.setItem('analysisResults', JSON.stringify(data));
+            window.location.href = '/dashboard/';
+        } else {
+            throw new Error('Failed to load details');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        if (typeof showToast !== 'undefined') {
+            showToast('Failed to load analysis details', 'danger');
+        } else {
+            alert('Failed to load analysis details');
+        }
+    }
+}
+
+async function deleteAnalysis(id) {
+    if (!confirm('Are you sure you want to delete this analysis?')) return;
+    
+    try {
+        const token = localStorage.getItem('accessToken');
+        const response = await fetch(`/api/predictions/${id}/`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            if (typeof showToast !== 'undefined') {
+                showToast('Analysis deleted successfully', 'success');
+            } else {
+                alert('Analysis deleted successfully');
+            }
+            // Reload history
+            loadFullHistory();
+        } else {
+            throw new Error('Failed to delete analysis');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        if (typeof showToast !== 'undefined') {
+            showToast('Failed to delete analysis', 'danger');
+        } else {
+            alert('Failed to delete analysis');
+        }
+    }
+}
+
+async function clearAllHistory() {
+    const confirmText = prompt('⚠️ WARNING: This will delete ALL analysis history.\\n\\nType "DELETE ALL" to confirm:');
+    
+    if (confirmText !== 'DELETE ALL') {
+        if (confirmText !== null) {
+            alert('Clear cancelled. You must type "DELETE ALL" exactly.');
+        }
+        return;
+    }
+    
+    try {
+        const token = localStorage.getItem('accessToken');
+        
+        // Get all history items
+        const response = await fetch('/api/predictions/history/', {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            const items = data.results || data;
+            
+            // Delete each item
+            let deleted = 0;
+            for (const item of items) {
+                const deleteResponse = await fetch(`/api/predictions/${item.id}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                if (deleteResponse.ok) deleted++;
+            }
+            
+            alert(`✓ Successfully deleted ${deleted} analysis records from database!`);
+            loadFullHistory();
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('✗ Failed to clear history: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

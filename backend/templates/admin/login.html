@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Login - CyberShield AI{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block page_name %}admin-login{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-wrapper">
+        <!-- Left Section -->
+        <div class="auth-left">
+            <div class="auth-left-content">
+                <div class="auth-badge mb-3">
+                    <i class="bi bi-shield-lock-fill"></i>
+                    <span>Admin Panel</span>
+                </div>
+                <h2 class="auth-title">CyberShield AI</h2>
+                <p class="auth-subtitle">Advanced Cyber Attack Detection System</p>
+                
+                <div class="auth-features mt-5">
+                    <div class="feature-item">
+                        <i class="bi bi-graph-up"></i>
+                        <h4>Real-time Analytics</h4>
+                        <p>Monitor system-wide attack detection metrics</p>
+                    </div>
+                    <div class="feature-item">
+                        <i class="bi bi-people-fill"></i>
+                        <h4>User Management</h4>
+                        <p>Control and manage all user accounts</p>
+                    </div>
+                    <div class="feature-item">
+                        <i class="bi bi-database"></i>
+                        <h4>Dataset Control</h4>
+                        <p>Manage training and test datasets</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Section -->
+        <div class="auth-right">
+            <div class="auth-form-wrapper">
+                <h3 class="form-title">
+                    <i class="bi bi-person-lock me-2"></i>
+                    Admin Login
+                </h3>
+                <p class="form-subtitle">Enter your admin credentials</p>
+
+                <form id="adminLoginForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="email" class="form-label">
+                            <i class="bi bi-envelope me-2"></i>Email Address
+                        </label>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="admin@cybershield.ai" required>
+                        <small class="form-error"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password" class="form-label">
+                            <i class="bi bi-lock me-2"></i>Password
+                        </label>
+                        <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
+                        <small class="form-error"></small>
+                    </div>
+
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe" name="rememberMe">
+                        <label class="form-check-label" for="rememberMe">
+                            Remember me
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-gradient btn-submit w-100">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                    </button>
+                </form>
+
+                <div id="loginMessage" class="alert mt-3" style="display:none;"></div>
+
+                <hr class="divider my-4">
+
+                <p class="text-center text-muted">
+                    <a href="/" class="text-decoration-none">Back to Home</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Admin Login Handler
+document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    
+    try {
+        const response = await fetch('/api/admin/login/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ email, password })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            // Store tokens
+            localStorage.setItem('access_token', data.access_token);
+            localStorage.setItem('refresh_token', data.refresh_token);
+            localStorage.setItem('isAdmin', 'true');
+            
+            // Show success message
+            showMessage('Login successful!', 'success');
+            
+            // Redirect to admin dashboard
+            setTimeout(() => {
+                window.location.href = '/admin/dashboard/';
+            }, 1500);
+        } else {
+            showMessage(data.detail || 'Login failed', 'danger');
+        }
+    } catch (error) {
+        showMessage('An error occurred. Please try again.', 'danger');
+        console.error('Error:', error);
+    }
+});
+
+function showMessage(message, type) {
+    const messageDiv = document.getElementById('loginMessage');
+    messageDiv.className = `alert alert-${type}`;
+    messageDiv.textContent = message;
+    messageDiv.style.display = 'block';
+}
+</script>
+{% endblock %}
